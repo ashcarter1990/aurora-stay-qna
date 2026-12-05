@@ -2,7 +2,10 @@
 # Import necessary libraries
 from flask import Flask, request, jsonify
 from langchain_huggingface import HuggingFaceEmbeddings
-from langchain_community.vectorstores import FAISS
+import pickle
+
+# Import custom vector store
+from backend_files.simple_vector_store import SimpleVectorStore
 
 # Import RAG utility functions
 from rag_utils import retrieve, rag
@@ -13,18 +16,18 @@ from rag_utils import retrieve, rag
 # ---------------------------------------------------------
 
 EMBED_MODEL = "HarishMaths/Hotel-Policy-Embedding"
-VECTORSTORE_PATH = "backend_files/faiss_index"
+VECTORSTORE_PATH = "backend_files/vectorstore.pkl"
 
 
 # ---------------------------------------------------------
-# Initialize the Flask application
+# Initialize Flask application
 # ---------------------------------------------------------
 
 rag_api = Flask("AuroraStay API")
 
 
 # ---------------------------------------------------------
-# Load the embedding model
+# Load embedding model
 # ---------------------------------------------------------
 
 embeddings = HuggingFaceEmbeddings(
@@ -35,16 +38,13 @@ embeddings = HuggingFaceEmbeddings(
 
 
 # ---------------------------------------------------------
-# Load the saved FAISS vector store
+# Load saved vector store
 # ---------------------------------------------------------
 
-vectorstore = FAISS.load_local(
-    VECTORSTORE_PATH,
-    embeddings,
-    allow_dangerous_deserialization=True
-)
+with open(VECTORSTORE_PATH, "rb") as f:
+    vectorstore = pickle.load(f)
 
-print(f"Vectors stored: {vectorstore.index.ntotal}")
+print(f"Vectors stored: {len(vectorstore.documents)}")
 
 
 # ---------------------------------------------------------
@@ -53,9 +53,6 @@ print(f"Vectors stored: {vectorstore.index.ntotal}")
 
 @rag_api.get("/")
 def home():
-    """
-    Handles GET requests to the root URL.
-    """
     return "Welcome to the AuroraStay RAG API!"
 
 
@@ -65,10 +62,6 @@ def home():
 
 @rag_api.post("/v1/relevant_chunks")
 def relevant_chunks():
-    """
-    Returns the top-k relevant chunks retrieved
-    from the vector store.
-    """
 
     data = request.get_json()
 
@@ -94,10 +87,6 @@ def relevant_chunks():
 
 @rag_api.post("/v1/answer_with_relevant_chunks")
 def answer_with_relevant_chunks():
-    """
-    Returns the generated answer and the relevant
-    chunks used to generate the answer.
-    """
 
     data = request.get_json()
 
@@ -136,9 +125,6 @@ def answer_with_relevant_chunks():
 
 @rag_api.post("/v1/answer")
 def answer():
-    """
-    Returns only the generated answer.
-    """
 
     data = request.get_json()
 
@@ -165,7 +151,7 @@ def answer():
 
 
 # ---------------------------------------------------------
-# Run the Flask application
+# Run Flask application
 # ---------------------------------------------------------
 
 if __name__ == "__main__":
