@@ -8,7 +8,7 @@ import sys
 # Configuration
 EMBED_MODEL = "HarishMaths/Hotel-Policy-Embedding"
 
-BASE_DIR = Path.cwd() / "backend_files"
+BASE_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(BASE_DIR))
 
 VECTORSTORE_PATH = BASE_DIR / "faiss_index"
@@ -77,7 +77,6 @@ def home():
 # Retrieve relevant chunks
 @rag_api.post("/v1/relevant_chunks")
 def relevant_chunks():
-
     data, error = get_request_data()
     if error:
         return error
@@ -100,13 +99,11 @@ def relevant_chunks():
 # Answer with relevant chunks
 @rag_api.post("/v1/answer_with_relevant_chunks")
 def answer_with_relevant_chunks():
-
     data, error = get_request_data()
     if error:
         return error
 
     params = get_rag_parameters(data)
-
     answer, chunks = rag(**params)
 
     return jsonify({
@@ -124,13 +121,11 @@ def answer_with_relevant_chunks():
 # Answer only
 @rag_api.post("/v1/answer")
 def answer():
-
     data, error = get_request_data()
     if error:
         return error
 
     params = get_rag_parameters(data)
-
     generated_answer, _ = rag(**params)
 
     return jsonify({
